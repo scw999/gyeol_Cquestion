@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>결하다 취향 설문</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .option-card.selected {
+            border-color: #6366f1;
+            background-color: #eef2ff;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden min-h-[600px] flex flex-col">
+        
+        <!-- 헤더 영역 -->
+        <div class="px-8 pt-8 pb-4">
+            <h1 class="text-2xl font-bold text-gray-800 text-center">결하다 취향 설문</h1>
+            <p class="text-sm text-gray-500 text-center mt-2">서로를 더 잘 알아가기 위한 질문입니다</p>
+            
+            <!-- 프로그레스 바 -->
+            <div id="progress-container" class="mt-6 h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- 질문 컨텐츠 영역 -->
+        <div id="survey-container" class="flex-grow px-8 py-4 overflow-y-auto">
+            <div id="question-box" class="space-y-6">
+                <!-- 질문과 옵션이 여기에 렌더링됩니다 -->
+            </div>
+        </div>
+
+        <!-- 하단 버튼 영역 -->
+        <div class="p-8 border-t border-gray-50 flex gap-3">
+            <button id="prev-btn" class="hidden flex-1 py-4 bg-gray-100 text-gray-600 rounded-2xl font-medium hover:bg-gray-200 transition-colors">
+                이전
+            </button>
+            <button id="next-btn" disabled class="flex-[2] py-4 bg-indigo-500 text-white rounded-2xl font-medium disabled:bg-gray-200 disabled:text-gray-400 hover:bg-indigo-600 transition-colors">
+                다음 단계
+            </button>
+        </div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen" class="hidden w-full max-w-md bg-white rounded-3xl shadow-xl p-8 max-h-[90vh] overflow-y-auto">
+        <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">나의 취향 리포트</h2>
+        <div id="result-list" class="space-y-4 mb-8">
+            <!-- 결과 리스트가 여기에 렌더링됩니다 -->
+        </div>
+        <button onclick="location.reload()" class="w-full py-4 bg-indigo-500 text-white rounded-2xl font-medium hover:bg-indigo-600 transition-colors">
+            다시 응답하기
+        </button>
+    </div>
+
+    <script>
+        const questions = [
+            // 우선 순위 질문 5개 (만남 디테일)
+            {
+                text: "첫 만남에서 함께 즐기고 싶은 식사 메뉴는 무엇인가요?",
+                options: ["정갈한 한식 (솥밥, 한정식 등)", "분위기 있는 양식 (파스타, 스테이크 등)", "깔끔하고 가벼운 일식 (초밥, 소바 등)", "색다른 매력의 중식이나 아시안 푸드"]
+            },
+            {
+                text: "식사 후 선호하는 디저트나 카페 스타일은 어떤가요?",
+                options: ["달콤한 케이크와 진한 커피가 있는 곳", "시원하고 깔끔한 아이스크림이나 빙수", "갓 구운 빵 냄새가 가득한 베이커리 카페", "차분하게 대화하기 좋은 전통 찻집이나 티 하우스"]
+            },
+            {
+                text: "지금까지 가본 여행지 중 가장 기억에 남는 스타일은?",
+                options: ["푸른 바다를 보며 쉬는 휴양지", "볼거리와 즐길 거리가 많은 유럽이나 미국의 도시", "자연과 함께 숨 쉬는 캠핑이나 글램핑", "트렌디한 맛집과 쇼핑을 즐기는 가까운 대도시"]
+            },
+            {
+                text: "영화를 본다면 어떤 장르를 가장 선호하시나요?",
+                options: ["마음이 몽글몽글해지는 로맨틱 코미디", "몰입감이 뛰어난 스릴러나 액션", "깊은 여운과 생각할 거리를 주는 드라마나 독립 영화", "아무 생각 없이 크게 웃을 수 있는 코미디나 애니메이션"]
+            },
+            {
+                text: "상대방과 대화할 때 가장 편안하게 이야기할 수 있는 주제는?",
+                options: ["최근에 본 재미있는 영상이나 이슈", "나만 알고 있는 소소한 취미 생활", "서로의 가치관이나 미래에 대한 꿈", "어린 시절의 기억이나 재미있는 에피소드"]
+            },
+            // 재미있는 질문 7개 (라이프스타일/취향 - 탕수육 제외)
+            {
+                text: "데이트 중 사진을 찍을 때 당신은 어떤 모습인가요?",
+                options: ["예쁜 사진을 위해 열정적으로 셔터를 누르는 작가 스타일", "부끄러워하면서도 상대방이 찍어주는 대로 잘 따르는 스타일", "풍경이나 음식 사진을 찍는 것을 더 즐기는 감성 스타일", "사진보다는 눈으로 담고 대화에 집중하는 스타일"]
+            },
+            {
+                text: "쇼핑을 할 때 당신의 소비 패턴은 어떤가요?",
+                options: ["필요한 물건만 딱 사고 바로 나오는 스피드 쇼핑", "이것저것 구경하며 아이쇼핑을 즐기는 느긋한 쇼핑", "후기를 꼼꼼히 읽어보고 가성비를 따지는 분석 쇼핑", "마음에 들면 고민 없이 바로 결제하는 쿨 결제 쇼핑"]
+            },
+            {
+                text: "나의 유튜브 알고리즘은 주로 어떤 영상으로 가득한가요?",
+                options: ["배꼽 빠지는 예능이나 숏폼 등 재미 위주 영상", "요리, 운동, 재테크 등 유익한 정보성 영상", "음악 플레이리스트나 브이로그 등 감성적인 영상", "게임, 전자기기, 스포츠 등 나의 특정 취미 관련 영상"]
+            },
+            {
+                text: "스스로를 동물에 비유한다면 어떤 모습에 가장 가까운가요?",
+                options: ["사람을 좋아하고 꼬리를 흔드는 다정한 강아지", "혼자만의 시간을 소중히 여기는 도도한 고양이", "부지런히 움직이고 주변을 살피는 귀여운 햄스터", "느긋하고 여유로운 성격의 평화로운 나무늘보"]
+            },
+            {
+                text: "평소 선호하는 옷차림이나 패션 스타일은 무엇인가요?",
+                options: ["깔끔하고 댄디한 느낌의 셔츠나 슬랙스", "활동하기 편하고 캐주얼한 티셔츠나 후드", "트렌디하고 개성 넘치는 나만의 스타일", "계절과 상황에 맞는 단정하고 무난한 스타일"]
+            },
+            {
+                text: "내가 가장 좋아하는 계절과 그 이유는 무엇인가요?",
+                options: ["꽃이 피고 설레는 분위기가 가득한 봄", "시원한 물놀이와 뜨거운 열정이 느껴지는 여름", "선선한 바람과 단풍이 예쁜 낭만 가득한 가을", "하얀 눈과 따뜻한 코트가 생각나는 겨울"]
+            },
+            {
+                text: "나중에 연인과 함께 꼭 배워보고 싶은 원데이 클래스는?",
+                options: ["향수나 캔들을 직접 만드는 향기로운 공방 클래스", "가죽 공예나 도자기 만들기 같은 손맛 있는 클래스", "베이킹이나 요리를 배워서 함께 나눠 먹는 쿠킹 클래스", "댄스, 테니스, 골프 등 몸을 움직이는 활동적인 클래스"]
+            }
+        ];
+
+        let currentStep = 0;
+        const userAnswers = new Array(questions.length).fill(null);
+
+        const questionBox = document.getElementById('question-box');
+        const progressBar = document.getElementById('progress-bar');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const appContainer = document.getElementById('app');
+        const resultScreen = document.getElementById('result-screen');
+        const resultList = document.getElementById('result-list');
+
+        function renderQuestion() {
+            const q = questions[currentStep];
+            questionBox.innerHTML = `
+                <div class="space-y-2">
+                    <span class="text-indigo-500 font-bold text-sm">질문 ${currentStep + 1} / ${questions.length}</span>
+                    <h2 class="text-xl font-semibold text-gray-800 leading-snug">${q.text}</h2>
+                </div>
+                <div class="space-y-3 mt-6">
+                    ${q.options.map((option, idx) => `
+                        <button onclick="selectOption(${idx})" class="option-card w-full p-4 text-left border-2 border-gray-100 rounded-2xl hover:border-indigo-200 transition-all duration-200 focus:outline-none ${userAnswers[currentStep] === idx ? 'selected' : ''}">
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 rounded-full border-2 border-gray-200 flex items-center justify-center mr-3 ${userAnswers[currentStep] === idx ? 'bg-indigo-500 border-indigo-500' : ''}">
+                                    ${userAnswers[currentStep] === idx ? '<svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>' : ''}
+                                </div>
+                                <span class="text-gray-700 font-medium">${option}</span>
+                            </div>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+
+            const progress = ((currentStep + 1) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            prevBtn.classList.toggle('hidden', currentStep === 0);
+            nextBtn.innerText = currentStep === questions.length - 1 ? '결과 보기' : '다음 단계';
+            updateNextButtonState();
+        }
+
+        window.selectOption = function(index) {
+            userAnswers[currentStep] = index;
+            renderQuestion();
+        };
+
+        function updateNextButtonState() {
+            nextBtn.disabled = userAnswers[currentStep] === null;
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentStep < questions.length - 1) {
+                currentStep++;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentStep > 0) {
+                currentStep--;
+                renderQuestion();
+            }
+        });
+
+        function showResults() {
+            appContainer.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            resultList.innerHTML = questions.map((q, idx) => `
+                <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                    <p class="text-xs text-indigo-500 font-bold mb-1">질문 ${idx + 1}</p>
+                    <p class="text-sm text-gray-800 font-semibold mb-2">${q.text}</p>
+                    <p class="text-sm text-indigo-600 font-medium bg-white p-2 px-3 rounded-lg border border-indigo-50">
+                        ${q.options[userAnswers[idx]]}
+                    </p>
+                </div>
+            `).join('');
+        }
+
+        renderQuestion();
+    </script>
+</body>
+</html>
